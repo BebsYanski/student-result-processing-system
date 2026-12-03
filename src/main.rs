@@ -1,23 +1,28 @@
 use std::io;
+use std::str::FromStr;
 
 fn main() {
-    // Welcoming Salutation
     println!("\n\n**********Student Result Processing System**********\n");
     loop {
-        // Menu
         println!("1. Add new Student");
         println!("2. Exit");
 
-        let mut choice: String = String::new();
-        io::stdin().read_line(&mut choice).unwrap();
-        let choice: u32 = choice.trim().parse().unwrap_or(2);
+        let mut choice = String::new();
+        io::stdin()
+            .read_line(&mut choice)
+            .expect("Could not read input");
+        let choice: u32 = match choice.trim().parse() {
+            Ok(value) => value,
+            Err(_) => {
+                println!("Choice must be either 1 or 2\n");
+                continue;
+            }
+        };
 
         match choice {
             1 => run(),
             2 => break,
-            _ => {
-                println!("Choice must be either 1 or 2")
-            }
+            _ => println!("Choice must be either 1 or 2\n"),
         }
     }
 }
@@ -25,6 +30,7 @@ fn main() {
 fn calculate_total(total: i32, score: i32) -> i32 {
     total + score
 }
+
 fn calculate_average(total: i32, subjects: i32) -> f32 {
     total as f32 / subjects as f32
 }
@@ -77,80 +83,68 @@ fn display_report(
     println!("\n---------------------------------------\n")
 }
 
+fn read_line(prompt: &str) -> String {
+    println!("{prompt}");
+    let mut input = String::new();
+    io::stdin()
+        .read_line(&mut input)
+        .expect("Could not read input");
+    input.trim().to_string()
+}
+
+fn read_number<T: FromStr>(prompt: &str) -> T {
+    loop {
+        let input = read_line(prompt);
+        match input.parse() {
+            Ok(value) => return value,
+            Err(_) => println!("Invalid number, please try again"),
+        }
+    }
+}
+
 fn run() {
-    // Inputs
-    let mut student_name: String = String::new();
-    let mut student_age: String = String::new();
-    let mut student_subject_count: String = String::new();
+    let student_name = read_line("Please input Student name:");
 
-    // Receive inputs from user
-    println!("Please input Student name:");
-    io::stdin()
-        .read_line(&mut student_name)
-        .expect("Could not read input");
+    let student_age: u8 = loop {
+        let age = read_number::<u8>("Please input your age:");
+        if age > 0 {
+            break age;
+        }
+        println!("Age must be greater than 0");
+    };
 
-    println!("Please input your age:");
-    io::stdin()
-        .read_line(&mut student_age)
-        .expect("Could not read input");
+    let student_subject_count: u8 = loop {
+        let count = read_number::<u8>("Please input your number of subjects:");
+        if count > 0 {
+            break count;
+        }
+        println!("Subject count cannot be less than 1");
+    };
 
-    println!("Please input your number of subjects:");
-    io::stdin()
-        .read_line(&mut student_subject_count)
-        .expect("Could not read input");
-
-    // Parse and convert inputs
-    let student_age: u8 = student_age.trim().parse().unwrap();
-    let student_subject_count: u8 = student_subject_count.trim().parse().unwrap();
-
-    // Validate inputs
-    if student_age <= 0 {
-        println!(
-            "Your Student age is {}, but cannot be less than 1 ",
-            student_age
-        );
-        return;
-    }
-    if student_subject_count <= 0 {
-        println!(
-            "Your Student subject count is {}, but cannot be less than 1 ",
-            student_subject_count
-        );
-        return;
-    }
-
-    // Receive scores, and calculate total score
     let mut total_score = 0;
     let mut passed_subjects: i32 = 0;
     let mut highest_score: i32 = 0;
 
     for i in 1..=student_subject_count {
-        loop {
-            let mut score: String = String::new();
-            println!("Input score number {i}");
-            io::stdin().read_line(&mut score).unwrap();
-
-            let score_int = score.trim().parse::<i32>().expect("Invalid number");
-
-            if score_int >= 0 && score_int <= 100 {
-                if score_int >= 50 {
-                    passed_subjects += 1;
-                }
-                if score_int > highest_score {
-                    highest_score = score_int;
-                }
-                total_score = calculate_total(total_score, score_int);
-                break;
-            } else {
-                println!("Score must be between 0 and 100");
+        let score_int: i32 = loop {
+            let value = read_number::<i32>(&format!("Input score number {i}"));
+            if (0..=100).contains(&value) {
+                break value;
             }
+            println!("Score must be between 0 and 100");
+        };
+
+        if score_int >= 50 {
+            passed_subjects += 1;
         }
+        if score_int > highest_score {
+            highest_score = score_int;
+        }
+        total_score = calculate_total(total_score, score_int);
     }
     println!("Total score: {}", total_score);
 
-    // Calculate the student's average
     let student_avg = calculate_average(total_score, student_subject_count as i32);
-
     let student_grade = determine_grade(student_avg);
 
     display_report(
